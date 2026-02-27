@@ -1,0 +1,56 @@
+{
+  nixConfig = {
+    extra-substituters = [ 
+        "https://cache.nixos.org"
+        "https://cache.nixos-cuda.org"
+         ];
+    extra-trusted-public-keys = [
+        "cache.nixos.org-1:6NCHdD59X431o0gWypbMrAURkbJ16ZPMQFGspcDShjY="
+        "cache.nixos-cuda.org:74DUi4Ye579gUqzH4ziL9IyiJBlDpMRn9MBN8oNan9M="
+         ];
+  };
+
+  inputs = {
+    jetpack-nixos.url = "github:anduril/jetpack-nixos";
+    nixpkgs.follows = "jetpack-nixos/nixpkgs";
+  };
+
+  outputs = { self, nixpkgs, jetpack-nixos }:
+    let
+      system = "aarch64-linux";
+      pkgs = import nixpkgs {
+        inherit system;
+        config = {
+          allowUnfree = true;
+          cudaSupport = true;
+          cudaCapabilities = [ "8.7" ];
+          # This is usually needed because some nvidia-jetpack 
+          # dependencies are marked as 'badPlatforms' for aarch64
+          # even though they work on Jetson.
+         #   allowUnsupportedSystem = true; 
+        };
+        overlays = [
+          jetpack-nixos.overlays.default
+        #   (final: _: { inherit (final.nvidia-jetpack) cudaPackages; })
+        ];
+      };
+
+      # We manually "plug" the exact CUDA package set here.
+      # This bypasses the global recursion.
+      llama-jetson = pkgs.llama-cpp.override {
+        cudaSupport = true;
+        cudaPackages = pkgs.nvidia-jetpack6.cudaPackages;
+      };
+      
+    in {
+      devShells.${system}.default = pkgs.mkShell {
+        buildInputs = [ llama-jetson ];
+
+        shellHook = ''
+          export LD_LIBRARY_PATH=$LD_LIBRARY_PATH:/usr/lib/aarch64-linux-gnu:/usr/lib/aarch64-linux-gnu/tegra
+          echo "JetPack 6 (Orin 8.7) Shell Ready."
+          echo "llama-cli --version"
+        '';
+      };
+    };
+}
