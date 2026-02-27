@@ -52,6 +52,7 @@
           echo "To purge memory caches, run: mempurge"
           echo "It might be necessary to avoid allocation failures."
           alias mempurge='sudo sync && echo 3 | sudo tee /proc/sys/vm/drop_caches'
+          alias llama-default='llama-server --model ~/models/Llama-3.2-3B-Instruct-Q4_K_S.gguf --host 0.0.0.0 --port 8080 --n-gpu-layers -1 --ctx-size 4096'
           echo "llama-cli --version"
           eval "llama-cli --version"
         '';
