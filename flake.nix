@@ -47,9 +47,13 @@
         buildInputs = [ llama-jetson ];
 
         shellHook = ''
-          export LD_LIBRARY_PATH=$LD_LIBRARY_PATH:/usr/lib/aarch64-linux-gnu:/usr/lib/aarch64-linux-gnu/tegra
+          export LD_LIBRARY_PATH=$LD_LIBRARY_PATH:/usr/lib/aarch64-linux-gnu/tegra
           echo "JetPack 6 (Orin 8.7) Shell Ready."
+          echo "To purge memory caches, run: mempurge"
+          echo "It might be necessary to avoid allocation failures."
+          alias mempurge='sudo sync && echo 3 | sudo tee /proc/sys/vm/drop_caches'
           echo "llama-cli --version"
+          eval "llama-cli --version"
         '';
       };
     };
