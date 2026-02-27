@@ -31,20 +31,25 @@
         };
         overlays = [
           jetpack-nixos.overlays.default
-        #   (final: _: { inherit (final.nvidia-jetpack) cudaPackages; })
+          (final: _: { 
+            cudaPackages = final.nvidia-jetpack6.cudaPackages; 
+          })
         ];
       };
 
-      # We manually "plug" the exact CUDA package set here.
-      # This bypasses the global recursion.
       llama-jetson = pkgs.llama-cpp.override {
+        cudaSupport = true;
+        cudaPackages = pkgs.nvidia-jetpack6.cudaPackages;
+      };
+
+      pytorch-jetson = pkgs.pytorch.override {
         cudaSupport = true;
         cudaPackages = pkgs.nvidia-jetpack6.cudaPackages;
       };
       
     in {
       devShells.${system}.default = pkgs.mkShell {
-        buildInputs = [ llama-jetson ];
+        buildInputs = [ llama-jetson pytorch-jetson ];
 
         shellHook = ''
           export LD_LIBRARY_PATH=$LD_LIBRARY_PATH:/usr/lib/aarch64-linux-gnu/tegra
@@ -55,6 +60,8 @@
           alias llama-default='llama-server --model ~/models/Llama-3.2-3B-Instruct-Q4_K_S.gguf --host 0.0.0.0 --port 8080 --n-gpu-layers -1 --ctx-size 4096'
           echo "llama-cli --version"
           eval "llama-cli --version"
+          echo "python -c 'import torch; print(torch.cuda.is_available())'"
+          eval "python -c 'import torch; print(torch.cuda.is_available())'"
         '';
       };
     };
